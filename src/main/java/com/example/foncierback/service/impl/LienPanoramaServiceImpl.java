@@ -1,5 +1,6 @@
 package com.example.foncierback.service.impl;
 
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.common.exception.BadRequestException;
 import com.example.foncierback.common.exception.ResourceNotFoundException;
 import com.example.foncierback.config.security.SecurityUtils;
@@ -42,11 +43,11 @@ public class LienPanoramaServiceImpl implements LienPanoramaService {
     private final LienPanoramaRepository lienRepository;
     private final MediaFoncierRepository mediaRepository;
     private final BienFoncierRepository bienRepository;
-
+    private final VisibiliteCatalogue visibilite;
     @Override
     @Transactional(readOnly = true)
     public VisiteVirtuelleResponse getVisite(Long bienId) {
-        return visite(maison(bienId));
+        return visite(visibilite.exigerVisible(maison(bienId), bienId));
     }
 
     @Override

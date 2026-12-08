@@ -1,5 +1,6 @@
 package com.example.foncierback.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.foncierback.common.response.ApiResponse;
 import com.example.foncierback.dto.request.CreneauRequest;
 import com.example.foncierback.dto.response.CreneauResponse;
@@ -23,6 +24,7 @@ public class CreneauController {
     private final CreneauService creneauService;
 
     @PostMapping
+    @PreAuthorize("@acces.gereSociete(#request.societeId)")
     @Operation(summary = "Créer un nouveau créneau de rendez-vous")
     public ResponseEntity<ApiResponse<CreneauResponse>> create(@Valid @RequestBody CreneauRequest request) {
         CreneauResponse response = creneauService.create(request);
@@ -61,6 +63,7 @@ public class CreneauController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@acces.gereCreneau(#id) and (#request.societeId == null or @acces.gereSociete(#request.societeId))")
     @Operation(summary = "Modifier un créneau existant")
     public ResponseEntity<ApiResponse<CreneauResponse>> update(
             @PathVariable Long id,
@@ -71,6 +74,7 @@ public class CreneauController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@acces.gereCreneau(#id)")
     @Operation(summary = "Supprimer un créneau")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         creneauService.delete(id);

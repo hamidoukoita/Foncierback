@@ -1,5 +1,6 @@
 package com.example.foncierback.service.impl;
 
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.common.exception.BadRequestException;
 import com.example.foncierback.common.exception.ResourceNotFoundException;
 import com.example.foncierback.dto.request.MediaUpdateRequest;
@@ -50,7 +51,7 @@ public class MediaFoncierServiceImpl implements MediaFoncierService {
     private final ProgrammeFoncierRepository programmeRepository;
     private final BienFoncierRepository bienRepository;
     private final ModelMaisonRepository modeleRepository;
-
+    private final VisibiliteCatalogue visibilite;
     @Value("${app.upload-dir:uploads}")
     private String uploadDir;
 
@@ -59,18 +60,21 @@ public class MediaFoncierServiceImpl implements MediaFoncierService {
     @Override
     @Transactional(readOnly = true)
     public List<MediaFoncierResponse> getByProgramme(Long programmeId) {
+        programmeRepository.findById(programmeId).ifPresent(p -> visibilite.exigerVisible(p, programmeId));
         return visibles(mediaRepository.findByProgrammeFoncierIdOrderByOrdreAscIdAsc(programmeId));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<MediaFoncierResponse> getByBien(Long bienId) {
+        bienRepository.findById(bienId).ifPresent(b -> visibilite.exigerVisible(b, bienId));
         return visibles(mediaRepository.findByBienFoncierIdOrderByOrdreAscIdAsc(bienId));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<MediaFoncierResponse> getByModele(Long modeleId) {
+        modeleRepository.findById(modeleId).ifPresent(m -> visibilite.exigerVisible(m, modeleId));
         return visibles(mediaRepository.findByModelMaisonIdOrderByOrdreAscIdAsc(modeleId));
     }
 

@@ -43,7 +43,7 @@ public class ProjetConstructionController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'ACQUEREUR')")
+    @PreAuthorize("@acces.voitProjet(#id)")
     public ResponseEntity<ApiResponse<ProjetConstructionResponse>> getById(@PathVariable Long id) {
         return ResponseEntity.ok(new ApiResponse<>(true, "Projet récupéré avec succès", projetConstructionService.getById(id)));
     }
@@ -55,7 +55,7 @@ public class ProjetConstructionController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.traiteProjet(#id)")
     public ResponseEntity<ApiResponse<ProjetConstructionResponse>> update(@PathVariable Long id, @Valid @RequestBody ProjetConstructionRequest request) {
         return ResponseEntity.ok(new ApiResponse<>(true, "Projet mis à jour avec succès", projetConstructionService.update(id, request)));
     }
@@ -68,19 +68,19 @@ public class ProjetConstructionController {
     }
 
     @PatchMapping("/{id}/valider")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.traiteProjet(#id)")
     public ResponseEntity<ApiResponse<ProjetConstructionResponse>> valider(@PathVariable Long id) {
         return ResponseEntity.ok(new ApiResponse<>(true, "Projet accepté avec succès", projetConstructionService.valider(id)));
     }
 
     @PatchMapping("/{id}/refuser")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.traiteProjet(#id)")
     public ResponseEntity<ApiResponse<ProjetConstructionResponse>> refuser(@PathVariable Long id, @RequestParam(required = false) String motif) {
         return ResponseEntity.ok(new ApiResponse<>(true, "Projet refusé", projetConstructionService.refuser(id, motif)));
     }
 
     @PatchMapping("/{id}/modele/{modelMaisonId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.traiteProjet(#id)")
     @Operation(summary = "Associer un modèle de maison compatible à un projet")
     public ResponseEntity<ApiResponse<ProjetConstructionResponse>> changerModele(
             @PathVariable Long id, @PathVariable Long modelMaisonId) {
@@ -89,7 +89,7 @@ public class ProjetConstructionController {
     }
 
     @PatchMapping("/{id}/avancement")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.traiteProjet(#id)")
     @Operation(summary = "Mettre à jour l'avancement d'un projet")
     public ResponseEntity<ApiResponse<ProjetConstructionResponse>> avancement(
             @PathVariable Long id,
@@ -112,7 +112,7 @@ public class ProjetConstructionController {
     // --- Pièces jointes (Titre Foncier, plans, photos) ---
 
     @PostMapping(value = "/{id}/fichiers", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'ACQUEREUR')")
+    @PreAuthorize("@acces.possedeProjet(#id)")
     @Operation(summary = "Joindre une pièce au projet (PDF ou image, 15 Mo max)")
     public ResponseEntity<ApiResponse<FichierProjetResponse>> ajouterFichier(
             @PathVariable Long id,
@@ -123,7 +123,7 @@ public class ProjetConstructionController {
     }
 
     @GetMapping("/{id}/fichiers/{fichierId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'ACQUEREUR')")
+    @PreAuthorize("@acces.voitProjet(#id)")
     @Operation(summary = "Télécharger une pièce jointe du projet")
     public ResponseEntity<Resource> telechargerFichier(@PathVariable Long id, @PathVariable Long fichierId) {
         FichierProjet fichier = fichierProjetService.trouver(id, fichierId);
@@ -137,7 +137,7 @@ public class ProjetConstructionController {
     }
 
     @DeleteMapping("/{id}/fichiers/{fichierId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'ACQUEREUR')")
+    @PreAuthorize("@acces.possedeProjet(#id)")
     public ResponseEntity<ApiResponse<Void>> supprimerFichier(@PathVariable Long id, @PathVariable Long fichierId) {
         fichierProjetService.supprimer(id, fichierId);
         return ResponseEntity.ok(new ApiResponse<>(true, "Pièce jointe retirée", null));

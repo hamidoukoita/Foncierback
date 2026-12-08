@@ -21,7 +21,7 @@ public class KycSocieteController {
 
     private final KycService kycService;
 
-    @PreAuthorize("hasRole('AGENT')")
+    @PreAuthorize("hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE')")
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<DocumentKycResponse> uploadDocument(
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -50,7 +50,7 @@ public class KycSocieteController {
         return ResponseEntity.ok(kycService.getStatutDossier(societeId));
     }
 
-    @PreAuthorize("hasRole('AGENT')")
+    @PreAuthorize("hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE')")
     @PostMapping("/soumettre")
     public ResponseEntity<Void> soumettreDossier(
             @AuthenticationPrincipal CustomUserDetails userDetails) {

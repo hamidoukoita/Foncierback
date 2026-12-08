@@ -29,6 +29,7 @@ public class SocietePromotriceController {
     private final SocietePromotriceService societePromotriceService;
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Créer une nouvelle société promotrice")
     public ResponseEntity<ApiResponse<SocietePromotriceResponse>> create(@Valid @RequestBody SocietePromotriceRequest request) {
         SocietePromotriceResponse response = societePromotriceService.create(request);

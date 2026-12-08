@@ -1,5 +1,6 @@
 package com.example.foncierback.service.impl;
 
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.common.exception.ResourceNotFoundException;
 import com.example.foncierback.dto.request.PlanMasseElementRequest;
 import com.example.foncierback.dto.response.PlanMasseElementResponse;
@@ -21,7 +22,7 @@ public class PlanMasseElementServiceImpl implements PlanMasseElementService {
 
     private final PlanMasseElementRepository elementRepository;
     private final PlanMasseRepository planMasseRepository;
-
+    private final VisibiliteCatalogue visibilite;
     @Override
     public PlanMasseElementResponse create(PlanMasseElementRequest request) {
         PlanMasse plan = findPlan(request.getPlanMasseId());
@@ -41,13 +42,20 @@ public class PlanMasseElementServiceImpl implements PlanMasseElementService {
     @Override
     @Transactional(readOnly = true)
     public PlanMasseElementResponse getById(Long id) {
-        return map(findEntity(id));
+        PlanMasseElement element = findEntity(id);
+        if (!visibilite.estVisible(element.getPlanMasse().getProgrammeFoncier())) {
+            throw new ResourceNotFoundException("Élément du plan de masse introuvable avec l'identifiant : " + id);
+        }
+        return map(element);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<PlanMasseElementResponse> getByPlanMasseId(Long planMasseId) {
-        findPlan(planMasseId);
+        PlanMasse plan = findPlan(planMasseId);
+        if (!visibilite.estVisible(plan.getProgrammeFoncier())) {
+            throw new ResourceNotFoundException("Plan de masse introuvable avec l'identifiant : " + planMasseId);
+        }
         return elementRepository.findByPlanMasseIdOrderByZIndexAscIdAsc(planMasseId)
                 .stream().map(this::map).toList();
     }

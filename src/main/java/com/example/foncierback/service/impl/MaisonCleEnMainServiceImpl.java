@@ -1,5 +1,6 @@
 package com.example.foncierback.service.impl;
 
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.common.exception.BadRequestException;
 import com.example.foncierback.common.exception.ResourceNotFoundException;
 import com.example.foncierback.config.security.SecurityUtils;
@@ -37,7 +38,7 @@ public class MaisonCleEnMainServiceImpl implements MaisonCleEnMainService {
     private final CommoditerRepository commoditerRepository;
     private final CouvertureResolver couvertureResolver;
     private final ReglesReservationResolver reglesResolver;
-
+    private final VisibiliteCatalogue visibilite;
     @Override
     public MaisonCleEnMainResponse create(MaisonCleEnMainRequest request) {
         SocietePromotrice societe = societeDeLaRequete(request);
@@ -84,7 +85,7 @@ public class MaisonCleEnMainServiceImpl implements MaisonCleEnMainService {
     @Override
     @Transactional(readOnly = true)
     public MaisonCleEnMainResponse getById(Long id) {
-        return mapToResponse(findEntityById(id));
+        return mapToResponse(visibilite.exigerVisible(findEntityById(id), id));
     }
 
     @Override
@@ -97,7 +98,7 @@ public class MaisonCleEnMainServiceImpl implements MaisonCleEnMainService {
     @Override
     @Transactional(readOnly = true)
     public List<MaisonCleEnMainResponse> getBySociete(Long societeId) {
-        return maisonRepository.findBySocietePromotriceIdOrderByIdDesc(societeId)
+        return visibilite.filtrer(maisonRepository.findBySocietePromotriceIdOrderByIdDesc(societeId), MaisonCleEnMain::getSocietePromotrice)
                 .stream().map(this::mapToResponse).toList();
     }
 

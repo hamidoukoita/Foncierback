@@ -12,7 +12,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -62,6 +61,9 @@ public class LotProgrammeRequest {
     @NotNull(message = "Le statut est obligatoire")
     private StatutParcelle statut;
 
-    @Builder.Default
-    private List<Long> commoditeIds = new ArrayList<>();
+    /**
+     * Commodités du lot. Null (champ absent) = inchangées lors d'une modification ;
+     * liste vide = toutes retirées. Une modification partielle n'efface donc rien par mégarde.
+     */
+    private List<Long> commoditeIds;
 }

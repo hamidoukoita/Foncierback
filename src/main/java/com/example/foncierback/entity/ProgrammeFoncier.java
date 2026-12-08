@@ -77,6 +77,18 @@ public class ProgrammeFoncier {
     @Column(name = "date_creation", nullable = false)
     private LocalDateTime dateCreation;
 
+    /**
+     * Visible des acquéreurs seulement une fois publié par la société : un programme créé reste
+     * en brouillon le temps de préparer son plan de masse, ses lots et ses médias.
+     * Défaut SQL à 1 : les programmes antérieurs à cette règle restent publiés.
+     */
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "BIT(1) NOT NULL DEFAULT 1")
+    private Boolean publie = false;
+
+    @Column(name = "date_publication")
+    private LocalDateTime datePublication;
+
     @Min(value = 0, message = "L'avancement ne peut pas être inférieur à 0%")
     @Max(value = 100, message = "L'avancement ne peut pas dépasser 100%")
     @Column(nullable = false)
@@ -117,5 +129,9 @@ public class ProgrammeFoncier {
         if (this.eauSomapep == null) this.eauSomapep = false;
         if (this.electriciteEdm == null) this.electriciteEdm = false;
         if (this.voirieBitumee == null) this.voirieBitumee = false;
+    }
+
+    public boolean estPublie() {
+        return Boolean.TRUE.equals(publie);
     }
 }

@@ -1,5 +1,6 @@
 package com.example.foncierback.service.impl;
 
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.common.exception.BadRequestException;
 import com.example.foncierback.common.exception.ResourceNotFoundException;
 import com.example.foncierback.dto.request.PlanMasseRequest;
@@ -23,7 +24,7 @@ public class PlanMasseServiceImpl implements PlanMasseService {
 
     private final PlanMasseRepository planMasseRepository;
     private final ProgrammeFoncierRepository programmeFoncierRepository;
-
+    private final VisibiliteCatalogue visibilite;
     @Override
     public PlanMasseResponse create(PlanMasseRequest request) {
         ProgrammeFoncier programme = programmeFoncierRepository.findById(request.getProgrammeId())
@@ -48,15 +49,19 @@ public class PlanMasseServiceImpl implements PlanMasseService {
     @Override
     @Transactional(readOnly = true)
     public PlanMasseResponse getById(Long id) {
-        return mapToResponse(findEntityById(id));
+        PlanMasse planMasse = findEntityById(id);
+        if (!visibilite.estVisible(planMasse.getProgrammeFoncier())) {
+            throw new ResourceNotFoundException("Plan de masse introuvable avec l'identifiant : " + id);
+        }
+        return mapToResponse(planMasse);
     }
 
     @Override
     @Transactional(readOnly = true)
     public PlanMasseResponse getByProgrammeId(Long programmeId) {
-        if (!programmeFoncierRepository.existsById(programmeId)) {
-            throw new ResourceNotFoundException("Programme foncier introuvable avec l'identifiant : " + programmeId);
-        }
+        ProgrammeFoncier programme = programmeFoncierRepository.findById(programmeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Programme foncier introuvable avec l'identifiant : " + programmeId));
+        visibilite.exigerVisible(programme, programmeId);
 
         PlanMasse planMasse = planMasseRepository.findByProgrammeFoncierId(programmeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Aucun plan de masse trouvé pour le programme foncier ID : " + programmeId));
@@ -67,7 +72,7 @@ public class PlanMasseServiceImpl implements PlanMasseService {
     @Override
     @Transactional(readOnly = true)
     public List<PlanMasseResponse> getAll() {
-        return planMasseRepository.findAll()
+        return visibilite.garder(planMasseRepository.findAll(), p -> visibilite.estVisible(p.getProgrammeFoncier()))
                 .stream()
                 .map(this::mapToResponse)
                 .toList();

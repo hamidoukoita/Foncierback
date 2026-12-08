@@ -1,5 +1,6 @@
 package com.example.foncierback.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.foncierback.common.response.ApiResponse;
 import com.example.foncierback.dto.request.LotProgrammeRequest;
 import com.example.foncierback.dto.request.LotProgrammeGeometryRequest;
@@ -24,6 +25,7 @@ public class LotProgrammeController {
     private final LotProgrammeService lotProgrammeService;
 
     @PostMapping
+    @PreAuthorize("@acces.gereProgramme(#request.programmeId)")
     @Operation(summary = "Créer un nouveau lot de programme foncier")
     public ResponseEntity<ApiResponse<LotProgrammeResponse>> create(@Valid @RequestBody LotProgrammeRequest request) {
         LotProgrammeResponse response = lotProgrammeService.create(request);
@@ -45,6 +47,7 @@ public class LotProgrammeController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@acces.gereBien(#id) and (#request.programmeId == null or @acces.gereProgramme(#request.programmeId))")
     @Operation(summary = "Modifier un lot de programme existant")
     public ResponseEntity<ApiResponse<LotProgrammeResponse>> update(
             @PathVariable Long id,
@@ -55,6 +58,7 @@ public class LotProgrammeController {
     }
 
     @PatchMapping("/{id}/geometry")
+    @PreAuthorize("@acces.gereBien(#id)")
     @Operation(summary = "Enregistrer uniquement la géométrie d'un lot", description = "Met à jour le contour graphique sans modifier les données métier du lot")
     public ResponseEntity<ApiResponse<LotProgrammeResponse>> updateGeometry(
             @PathVariable Long id,
@@ -65,6 +69,7 @@ public class LotProgrammeController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@acces.gereBien(#id)")
     @Operation(summary = "Supprimer un lot de programme")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         lotProgrammeService.delete(id);

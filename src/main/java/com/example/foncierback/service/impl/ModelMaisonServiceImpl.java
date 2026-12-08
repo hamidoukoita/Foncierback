@@ -1,5 +1,6 @@
 package com.example.foncierback.service.impl;
 
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.common.exception.BadRequestException;
 import com.example.foncierback.common.exception.ResourceNotFoundException;
 import com.example.foncierback.dto.request.ModelMaisonRequest;
@@ -50,7 +51,7 @@ public class ModelMaisonServiceImpl implements ModelMaisonService {
     private final ModelMaisonRepository modelMaisonRepository;
     private final SocietePromotriceRepository societePromotriceRepository;
     private final CouvertureResolver couvertureResolver;
-
+    private final VisibiliteCatalogue visibilite;
     @Value("${app.upload-dir:uploads}")
     private String uploadDir;
 
@@ -82,7 +83,7 @@ public class ModelMaisonServiceImpl implements ModelMaisonService {
     @Override
     @Transactional(readOnly = true)
     public ModelMaisonResponse getById(Long id) {
-        return mapToResponse(findEntityById(id));
+        return mapToResponse(visibilite.exigerVisible(findEntityById(id), id));
     }
 
     @Override
@@ -91,7 +92,7 @@ public class ModelMaisonServiceImpl implements ModelMaisonService {
         List<ModelMaison> models = societeId == null
                 ? modelMaisonRepository.findAll()
                 : modelMaisonRepository.findBySocietePromotriceIdOrSocietePromotriceIsNullOrderByLibellerAsc(societeId);
-        return models.stream().map(this::mapToResponse).toList();
+        return models.stream().filter(visibilite::estVisible).map(this::mapToResponse).toList();
     }
 
     @Override
@@ -125,14 +126,14 @@ public class ModelMaisonServiceImpl implements ModelMaisonService {
     @Transactional(readOnly = true)
     public List<ModelMaisonResponse> searchByLibeller(String keyword) {
         return modelMaisonRepository.findByLibellerContainingIgnoreCase(keyword == null ? "" : keyword)
-                .stream().map(this::mapToResponse).toList();
+                .stream().filter(visibilite::estVisible).map(this::mapToResponse).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ModelMaisonResponse> findCompatibles(Double surfaceTerrain, String typeTerrain, Long societeId) {
         return modelMaisonRepository.findCompatibles(surfaceTerrain, clean(typeTerrain), societeId)
-                .stream().map(this::mapToResponse).toList();
+                .stream().filter(visibilite::estVisible).map(this::mapToResponse).toList();
     }
 
     @Override

@@ -40,7 +40,7 @@ public class AgentPromoteurController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.voitAgent(#id)")
     @Operation(summary = "Récupérer un agent promoteur par ID")
     public ResponseEntity<ApiResponse<AgentPromoteurResponse>> getById(@PathVariable Long id) {
         AgentPromoteurResponse response = agentPromoteurService.getById(id);
@@ -48,7 +48,7 @@ public class AgentPromoteurController {
     }
 
     @GetMapping("/{id}/statistiques")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.voitAgent(#id)")
     @Operation(summary = "Indicateurs d'activité d'un agent (réservations, visites, ventes, réactivité) sur une période")
     public ResponseEntity<ApiResponse<AgentStatistiquesResponse>> statistiques(
             @PathVariable Long id,
@@ -58,7 +58,7 @@ public class AgentPromoteurController {
     }
 
     @GetMapping("/{id}/dossiers")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.voitAgent(#id)")
     @Operation(summary = "Dossiers de réservation suivis par un agent sur une période, paginés")
     public ResponseEntity<ApiResponse<PageResponse<ReservationResponse>>> dossiers(
             @PathVariable Long id,
@@ -70,7 +70,7 @@ public class AgentPromoteurController {
     }
 
     @GetMapping("/{id}/visites")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.voitAgent(#id)")
     @Operation(summary = "Visites attribuées à un agent sur une période, paginées")
     public ResponseEntity<ApiResponse<PageResponse<RendezVousResponse>>> visites(
             @PathVariable Long id,
@@ -98,7 +98,7 @@ public class AgentPromoteurController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or @securityUtils.isOwnerOrAdmin(#id) or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.voitAgent(#id)")
     @Operation(summary = "Modifier un agent promoteur existant")
     public ResponseEntity<ApiResponse<AgentPromoteurResponse>> update(
             @PathVariable Long id,
@@ -110,7 +110,7 @@ public class AgentPromoteurController {
 
 
     @PatchMapping("/{id}/statut")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereAgent(#id)")
     @Operation(summary = "Suspendre ou réactiver un agent (ACTIF / SUSPENDU)")
     public ResponseEntity<ApiResponse<AgentPromoteurResponse>> changerStatut(
             @PathVariable Long id,
@@ -124,7 +124,7 @@ public class AgentPromoteurController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereAgent(#id)")
     @Operation(summary = "Supprimer un agent promoteur")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         agentPromoteurService.delete(id);

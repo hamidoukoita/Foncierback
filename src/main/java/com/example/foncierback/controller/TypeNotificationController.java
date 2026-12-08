@@ -1,5 +1,6 @@
 package com.example.foncierback.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.foncierback.common.response.ApiResponse;
 import com.example.foncierback.dto.request.TypeNotificationRequest;
 import com.example.foncierback.dto.response.TypeNotificationResponse;
@@ -23,6 +24,7 @@ public class TypeNotificationController {
     private final TypeNotificationService typeNotificationService;
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Créer un nouveau type de notification")
     public ResponseEntity<ApiResponse<TypeNotificationResponse>> create(@Valid @RequestBody TypeNotificationRequest request) {
         TypeNotificationResponse response = typeNotificationService.create(request);
@@ -44,6 +46,7 @@ public class TypeNotificationController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Modifier un type de notification existant")
     public ResponseEntity<ApiResponse<TypeNotificationResponse>> update(
             @PathVariable Long id,
@@ -54,6 +57,7 @@ public class TypeNotificationController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Supprimer un type de notification")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         typeNotificationService.delete(id);

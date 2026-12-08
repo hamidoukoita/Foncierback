@@ -1,5 +1,6 @@
 package com.example.foncierback.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.foncierback.common.response.ApiResponse;
 import com.example.foncierback.dto.request.PlanMasseElementRequest;
 import com.example.foncierback.dto.response.PlanMasseElementResponse;
@@ -23,6 +24,7 @@ public class PlanMasseElementController {
     private final PlanMasseElementService service;
 
     @PostMapping
+    @PreAuthorize("@acces.gerePlanMasse(#request.planMasseId)")
     @Operation(summary = "Ajouter un élément au plan de masse")
     public ResponseEntity<ApiResponse<PlanMasseElementResponse>> create(@Valid @RequestBody PlanMasseElementRequest request) {
         return new ResponseEntity<>(new ApiResponse<>(true, "Élément du plan ajouté avec succès", service.create(request)), HttpStatus.CREATED);
@@ -41,6 +43,7 @@ public class PlanMasseElementController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@acces.gereElementPlan(#id) and @acces.gerePlanMasse(#request.planMasseId)")
     @Operation(summary = "Modifier un élément du plan")
     public ResponseEntity<ApiResponse<PlanMasseElementResponse>> update(
             @PathVariable Long id,
@@ -50,6 +53,7 @@ public class PlanMasseElementController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@acces.gereElementPlan(#id)")
     @Operation(summary = "Supprimer un élément du plan")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         service.delete(id);

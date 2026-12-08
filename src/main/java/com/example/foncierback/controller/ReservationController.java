@@ -43,7 +43,7 @@ public class ReservationController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'ACQUEREUR')")
+    @PreAuthorize("@acces.voitReservation(#id)")
     @Operation(summary = "Récupérer une réservation par ID")
     public ResponseEntity<ApiResponse<ReservationResponse>> getById(@PathVariable Long id) {
         ReservationResponse response = reservationService.getById(id);
@@ -51,7 +51,7 @@ public class ReservationController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Lister toutes les réservations")
     public ResponseEntity<ApiResponse<List<ReservationResponse>>> getAll() {
         List<ReservationResponse> list = reservationService.getAll();
@@ -67,7 +67,7 @@ public class ReservationController {
     }
 
     @GetMapping("/bien/{bienId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.membreSocieteDuBien(#bienId)")
     @Operation(summary = "Lister les réservations associées à un bien foncier")
     public ResponseEntity<ApiResponse<List<ReservationResponse>>> getByBien(@PathVariable Long bienId) {
         List<ReservationResponse> list = reservationService.findByBien(bienId);
@@ -91,7 +91,7 @@ public class ReservationController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.suitReservation(#id)")
     @Operation(summary = "Modifier une réservation existante")
     public ResponseEntity<ApiResponse<ReservationResponse>> update(
             @PathVariable Long id,
@@ -110,7 +110,7 @@ public class ReservationController {
     }
 
     @PatchMapping("/{id}/agent/{agentId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.attribueReservation(#id) and @acces.gereAgent(#agentId)")
     @Operation(summary = "Attribuer une demande de réservation à un agent actif de la société")
     public ResponseEntity<ApiResponse<ReservationResponse>> assignerAgent(
             @PathVariable Long id,
@@ -121,7 +121,7 @@ public class ReservationController {
     }
 
     @PatchMapping("/{id}/demarrer")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.suitReservation(#id)")
     @Operation(summary = "Démarrer le décompte de la réservation (agent chargé du dossier)")
     public ResponseEntity<ApiResponse<ReservationResponse>> demarrer(@PathVariable Long id) {
         ReservationResponse response = reservationService.demarrerDecompte(id);
@@ -129,7 +129,7 @@ public class ReservationController {
     }
 
     @PatchMapping("/{id}/vendre")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.suitReservation(#id)")
     @Operation(summary = "Conclure la vente : le bien passe vendu, les autres réservations sont remboursées")
     public ResponseEntity<ApiResponse<ReservationResponse>> vendre(@PathVariable Long id) {
         ReservationResponse response = reservationService.conclureVente(id);
@@ -137,14 +137,14 @@ public class ReservationController {
     }
 
     @GetMapping("/{id}/biens-remplacement")
-    @PreAuthorize("hasAnyRole('ADMIN', 'ACQUEREUR')")
+    @PreAuthorize("@acces.possedeReservation(#id)")
     @Operation(summary = "Biens disponibles de la même société pour reporter une réservation (bien vendu à un autre)")
     public ResponseEntity<ApiResponse<List<BienRemplacementResponse>>> biensRemplacement(@PathVariable Long id) {
         return ResponseEntity.ok(new ApiResponse<>(true, "Biens de remplacement récupérés", suiteVenteService.biensDeRemplacement(id)));
     }
 
     @PatchMapping("/{id}/remboursement")
-    @PreAuthorize("hasAnyRole('ADMIN', 'ACQUEREUR')")
+    @PreAuthorize("@acces.possedeReservation(#id)")
     @Operation(summary = "Demander le remboursement (sous 24 h) d'une réservation dont le bien a été vendu à un autre")
     public ResponseEntity<ApiResponse<ReservationResponse>> rembourser(@PathVariable Long id) {
         ReservationResponse response = suiteVenteService.demanderRemboursement(id);
@@ -152,7 +152,7 @@ public class ReservationController {
     }
 
     @PatchMapping("/{id}/remplacement/{bienId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'ACQUEREUR')")
+    @PreAuthorize("@acces.possedeReservation(#id)")
     @Operation(summary = "Reporter le montant payé sur un autre bien de la société, sans nouveau paiement")
     public ResponseEntity<ApiResponse<ReservationResponse>> remplacer(@PathVariable Long id, @PathVariable Long bienId) {
         ReservationResponse response = suiteVenteService.remplacer(id, bienId);
@@ -160,7 +160,7 @@ public class ReservationController {
     }
 
     @PatchMapping("/{id}/annuler")
-    @PreAuthorize("hasAnyRole('ADMIN', 'ACQUEREUR')")
+    @PreAuthorize("@acces.possedeReservation(#id)")
     @Operation(summary = "Annuler sa réservation (acquéreur) : remboursée selon le pourcentage fixé par la société")
     public ResponseEntity<ApiResponse<ReservationResponse>> annuler(@PathVariable Long id) {
         ReservationResponse response = reservationService.annulerParAcquereur(id);

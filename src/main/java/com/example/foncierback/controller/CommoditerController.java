@@ -69,7 +69,7 @@ public class CommoditerController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereCommodite(#id)")
     @Operation(summary = "Modifier une commodité existante")
     public ResponseEntity<ApiResponse<CommoditerResponse>> update(
             @PathVariable Long id,
@@ -80,7 +80,7 @@ public class CommoditerController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereCommodite(#id)")
     @Operation(summary = "Supprimer une commodité")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         commoditerService.delete(id);

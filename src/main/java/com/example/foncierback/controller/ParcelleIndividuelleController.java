@@ -1,5 +1,6 @@
 package com.example.foncierback.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.foncierback.common.response.ApiResponse;
 import com.example.foncierback.dto.request.ParcelleIndividuelleRequest;
 import com.example.foncierback.dto.response.ParcelleIndividuelleResponse;
@@ -23,6 +24,7 @@ public class ParcelleIndividuelleController {
     private final ParcelleIndividuelleService parcelleIndividuelleService;
 
     @PostMapping
+    @PreAuthorize("@acces.gereSociete(#request.societeId)")
     @Operation(summary = "Créer une nouvelle parcelle individuelle")
     public ResponseEntity<ApiResponse<ParcelleIndividuelleResponse>> create(@Valid @RequestBody ParcelleIndividuelleRequest request) {
         ParcelleIndividuelleResponse response = parcelleIndividuelleService.create(request);
@@ -44,6 +46,7 @@ public class ParcelleIndividuelleController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@acces.gereBien(#id) and (#request.societeId == null or @acces.gereSociete(#request.societeId))")
     @Operation(summary = "Modifier une parcelle individuelle existante")
     public ResponseEntity<ApiResponse<ParcelleIndividuelleResponse>> update(
             @PathVariable Long id,
@@ -54,6 +57,7 @@ public class ParcelleIndividuelleController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@acces.gereBien(#id)")
     @Operation(summary = "Supprimer une parcelle individuelle")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         parcelleIndividuelleService.delete(id);

@@ -50,7 +50,7 @@ public class MediaFoncierController {
     }
 
     @PostMapping(value = "/programme/{programmeId}/fichier", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereProgramme(#programmeId)")
     @Operation(summary = "Ajouter une photo ou un panorama 360° à un programme")
     public ResponseEntity<ApiResponse<MediaFoncierResponse>> ajouterFichierProgramme(
             @PathVariable Long programmeId,
@@ -63,7 +63,7 @@ public class MediaFoncierController {
     }
 
     @PostMapping(value = "/bien/{bienId}/fichier", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereBien(#bienId)")
     @Operation(summary = "Ajouter une photo ou un panorama 360° à un bien")
     public ResponseEntity<ApiResponse<MediaFoncierResponse>> ajouterFichierBien(
             @PathVariable Long bienId,
@@ -76,7 +76,7 @@ public class MediaFoncierController {
     }
 
     @PostMapping(value = "/modele/{modeleId}/fichier", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereModele(#modeleId)")
     @Operation(summary = "Ajouter une photo ou un panorama 360° à un modèle de maison")
     public ResponseEntity<ApiResponse<MediaFoncierResponse>> ajouterFichierModele(
             @PathVariable Long modeleId,
@@ -97,7 +97,7 @@ public class MediaFoncierController {
     }
 
     @PutMapping("/bien/{bienId}/visite/depart/{panoramaId}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereBien(#bienId) and @acces.gereMedia(#panoramaId)")
     @Operation(summary = "Choisir la pièce par laquelle commence la visite")
     public ResponseEntity<ApiResponse<VisiteVirtuelleResponse>> definirDepart(
             @PathVariable Long bienId, @PathVariable Long panoramaId) {
@@ -106,7 +106,7 @@ public class MediaFoncierController {
     }
 
     @PutMapping("/liens/{id}/vue-arrivee")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereLienPanorama(#id)")
     @Operation(summary = "Régler la direction regardée en arrivant par ce point (null : automatique)")
     public ResponseEntity<ApiResponse<LienPanoramaResponse>> definirVueArrivee(
             @PathVariable Long id, @Valid @RequestBody VueArriveeRequest request) {
@@ -114,14 +114,14 @@ public class MediaFoncierController {
     }
 
     @PostMapping("/liens")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereMedia(#request.sourceId) and @acces.gereMedia(#request.cibleId)")
     @Operation(summary = "Relier deux panoramas d'une maison clé en main (et, au choix, créer le retour)")
     public ResponseEntity<ApiResponse<List<LienPanoramaResponse>>> creerLien(@Valid @RequestBody LienPanoramaRequest request) {
         return new ResponseEntity<>(new ApiResponse<>(true, "Point de passage ajouté", lienService.creer(request)), HttpStatus.CREATED);
     }
 
     @PutMapping("/liens/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereLienPanorama(#id) and (#request.cibleId == null or @acces.gereMedia(#request.cibleId))")
     @Operation(summary = "Déplacer ou renommer un point de passage")
     public ResponseEntity<ApiResponse<LienPanoramaResponse>> modifierLien(
             @PathVariable Long id, @Valid @RequestBody LienPanoramaRequest request) {
@@ -129,7 +129,7 @@ public class MediaFoncierController {
     }
 
     @DeleteMapping("/liens/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereLienPanorama(#id)")
     @Operation(summary = "Supprimer un point de passage")
     public ResponseEntity<ApiResponse<Void>> supprimerLien(@PathVariable Long id) {
         lienService.supprimer(id);
@@ -137,7 +137,7 @@ public class MediaFoncierController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereMedia(#id)")
     @Operation(summary = "Modifier le titre et la description d'un média")
     public ResponseEntity<ApiResponse<MediaFoncierResponse>> update(
             @PathVariable Long id, @Valid @RequestBody MediaUpdateRequest request) {
@@ -145,14 +145,14 @@ public class MediaFoncierController {
     }
 
     @PatchMapping("/{id}/couverture")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereMedia(#id)")
     @Operation(summary = "Définir une photo comme couverture de la cité ou du bien")
     public ResponseEntity<ApiResponse<MediaFoncierResponse>> definirCouverture(@PathVariable Long id) {
         return ResponseEntity.ok(new ApiResponse<>(true, "Photo de couverture mise à jour", mediaService.definirCouverture(id)));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereMedia(#id)")
     @Operation(summary = "Supprimer un média")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         mediaService.delete(id);

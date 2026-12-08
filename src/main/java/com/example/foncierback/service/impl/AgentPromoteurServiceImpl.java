@@ -1,5 +1,7 @@
 package com.example.foncierback.service.impl;
 
+import java.util.Objects;
+import com.example.foncierback.config.security.SecurityUtils;
 import com.example.foncierback.common.exception.BadRequestException;
 import com.example.foncierback.common.exception.ResourceNotFoundException;
 import com.example.foncierback.dto.request.AgentPromoteurRequest;
@@ -104,7 +106,12 @@ public class AgentPromoteurServiceImpl implements AgentPromoteurService {
         existing.setPrenom(request.getPrenom());
         existing.setTelephone(request.getTelephone());
 
-        if (request.getStatut() != null) {
+        // Société, rôle de responsable et statut ne se modifient pas soi-même : seul l'administrateur
+        // réaffecte un agent, et seul le responsable de sa société (ou l'administrateur) change son statut.
+        boolean admin = SecurityUtils.isAdmin();
+        boolean soiMeme = Objects.equals(existing.getId(), SecurityUtils.getCurrentUserId());
+
+        if (request.getStatut() != null && (admin || !soiMeme)) {
             existing.setStatut(request.getStatut());
         }
 
@@ -112,18 +119,20 @@ public class AgentPromoteurServiceImpl implements AgentPromoteurService {
             existing.setMotDePasse(passwordEncoder.encode(request.getMotDePasse()));
         }
 
-        if (request.getEstResponsableSociete() != null) {
+        if (admin && request.getEstResponsableSociete() != null) {
             existing.setEstResponsableSociete(request.getEstResponsableSociete());
         }
 
         existing.setDateAffectation(request.getDateAffectation());
 
-        if (request.getSocieteId() != null) {
-            SocietePromotrice societe = societePromotriceRepository.findById(request.getSocieteId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Société promotrice introuvable avec l'identifiant : " + request.getSocieteId()));
-            existing.setSocietePromotrice(societe);
-        } else {
-            existing.setSocietePromotrice(null);
+        if (admin) {
+            if (request.getSocieteId() != null) {
+                SocietePromotrice societe = societePromotriceRepository.findById(request.getSocieteId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Société promotrice introuvable avec l'identifiant : " + request.getSocieteId()));
+                existing.setSocietePromotrice(societe);
+            } else {
+                existing.setSocietePromotrice(null);
+            }
         }
 
         if (request.getTypeFonctionId() != null) {

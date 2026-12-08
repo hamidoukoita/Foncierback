@@ -1,5 +1,6 @@
 package com.example.foncierback.service.impl;
 
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.common.exception.BadRequestException;
 import com.example.foncierback.common.exception.ResourceNotFoundException;
 import com.example.foncierback.config.security.SecurityUtils;
@@ -31,7 +32,7 @@ public class ProximiteCommoditeServiceImpl implements ProximiteCommoditeService 
     private final BienFoncierRepository bienFoncierRepository;
     private final CommoditerService commoditerService;
     private final SocietePromotriceRepository societePromotriceRepository;
-
+    private final VisibiliteCatalogue visibilite;
     @Override
     public ProximiteCommoditeResponse create(ProximiteCommoditeRequest request) {
         verifierCibleUnique(request);
@@ -68,12 +69,18 @@ public class ProximiteCommoditeServiceImpl implements ProximiteCommoditeService 
     @Override
     @Transactional(readOnly = true)
     public ProximiteCommoditeResponse getById(Long id) {
-        return mapToResponse(findEntityById(id));
+        ProximiteCommodite proximite = findEntityById(id);
+        boolean visible = proximite.getProgrammeFoncier() != null
+                ? visibilite.estVisible(proximite.getProgrammeFoncier())
+                : visibilite.estVisible(proximite.getBienFoncier());
+        if (!visible) throw new ResourceNotFoundException("Rattachement introuvable avec l'identifiant : " + id);
+        return mapToResponse(proximite);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProximiteCommoditeResponse> findByProgramme(Long programmeId) {
+        programmeFoncierRepository.findById(programmeId).ifPresent(p -> visibilite.exigerVisible(p, programmeId));
         return proximiteRepository.findByProgrammeFoncierId(programmeId).stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -82,6 +89,7 @@ public class ProximiteCommoditeServiceImpl implements ProximiteCommoditeService 
     @Override
     @Transactional(readOnly = true)
     public List<ProximiteCommoditeResponse> findByBien(Long bienId) {
+        bienFoncierRepository.findById(bienId).ifPresent(b -> visibilite.exigerVisible(b, bienId));
         return proximiteRepository.findByBienFoncierId(bienId).stream()
                 .map(this::mapToResponse)
                 .toList();

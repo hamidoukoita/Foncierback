@@ -24,6 +24,7 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Créer et envoyer une nouvelle notification")
     public ResponseEntity<ApiResponse<NotificationResponse>> create(@Valid @RequestBody NotificationRequest request) {
         NotificationResponse response = notificationService.create(request);
@@ -31,6 +32,7 @@ public class NotificationController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("@acces.possedeNotification(#id)")
     @Operation(summary = "Récupérer une notification par son ID")
     public ResponseEntity<ApiResponse<NotificationResponse>> getById(@PathVariable Long id) {
         NotificationResponse response = notificationService.getById(id);
@@ -38,6 +40,7 @@ public class NotificationController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Lister toutes les notifications")
     public ResponseEntity<ApiResponse<List<NotificationResponse>>> getAll() {
         List<NotificationResponse> list = notificationService.getAll();
@@ -53,6 +56,7 @@ public class NotificationController {
     }
 
     @PatchMapping("/{id}/lire")
+    @PreAuthorize("@acces.possedeNotification(#id)")
     @Operation(summary = "Marquer une notification comme lue")
     public ResponseEntity<ApiResponse<NotificationResponse>> markAsRead(@PathVariable Long id) {
         NotificationResponse response = notificationService.markAsRead(id);
@@ -76,6 +80,7 @@ public class NotificationController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@acces.possedeNotification(#id)")
     @Operation(summary = "Supprimer une notification")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         notificationService.delete(id);

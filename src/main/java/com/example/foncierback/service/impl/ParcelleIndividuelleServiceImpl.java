@@ -12,6 +12,7 @@ import com.example.foncierback.repository.BienFoncierRepository;
 import com.example.foncierback.repository.CommoditerRepository;
 import com.example.foncierback.repository.ParcelleIndividuelleRepository;
 import com.example.foncierback.repository.SocietePromotriceRepository;
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.service.ParcelleIndividuelleService;
 import com.example.foncierback.service.CouvertureResolver;
 import com.example.foncierback.service.ReglesReservationResolver;
@@ -33,6 +34,7 @@ public class ParcelleIndividuelleServiceImpl implements ParcelleIndividuelleServ
     private final CommoditerRepository commoditerRepository;
     private final CouvertureResolver couvertureResolver;
     private final ReglesReservationResolver reglesResolver;
+    private final VisibiliteCatalogue visibilite;
 
     @Override
     public ParcelleIndividuelleResponse create(ParcelleIndividuelleRequest request) {
@@ -89,13 +91,13 @@ public class ParcelleIndividuelleServiceImpl implements ParcelleIndividuelleServ
     @Override
     @Transactional(readOnly = true)
     public ParcelleIndividuelleResponse getById(Long id) {
-        return mapToResponse(findEntityById(id));
+        return mapToResponse(visibilite.exigerVisible(findEntityById(id), id));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ParcelleIndividuelleResponse> getAll() {
-        return parcelleIndividuelleRepository.findAll()
+        return visibilite.filtrer(parcelleIndividuelleRepository.findAll(), ParcelleIndividuelle::getSocietePromotrice)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -174,9 +176,9 @@ public class ParcelleIndividuelleServiceImpl implements ParcelleIndividuelleServ
     @Override
     @Transactional(readOnly = true)
     public List<ParcelleIndividuelleResponse> getBySocieteId(Long societeId) {
-        if (!societePromotriceRepository.existsById(societeId)) {
-            throw new ResourceNotFoundException("Société promotrice introuvable avec l'identifiant : " + societeId);
-        }
+        SocietePromotrice societe = societePromotriceRepository.findById(societeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Société promotrice introuvable avec l'identifiant : " + societeId));
+        visibilite.exigerVisible(societe, societeId);
         return parcelleIndividuelleRepository.findBySocietePromotriceId(societeId)
                 .stream()
                 .map(this::mapToResponse)

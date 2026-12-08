@@ -49,14 +49,14 @@ public class MaisonCleEnMainController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereBien(#id)")
     @Operation(summary = "Modifier une maison clé en main")
     public ResponseEntity<ApiResponse<MaisonCleEnMainResponse>> update(@PathVariable Long id, @Valid @RequestBody MaisonCleEnMainRequest request) {
         return ResponseEntity.ok(new ApiResponse<>(true, "Maison clé en main mise à jour", maisonService.update(id, request)));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereBien(#id)")
     @Operation(summary = "Supprimer une maison clé en main")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         maisonService.delete(id);

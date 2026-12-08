@@ -29,7 +29,7 @@ public class KycAdminController {
         return ResponseEntity.ok(kycService.getStatutDossier(societeId));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.voitDocumentKyc(#documentId)")
     @GetMapping("/documents/{documentId}/preview")
     public ResponseEntity<Resource> previewDocument(@PathVariable Long documentId, HttpServletRequest request) {
         Resource resource = kycService.getDocumentAsResource(documentId);

@@ -6,11 +6,13 @@ import com.example.foncierback.dto.request.ProgrammeFoncierRequest;
 import com.example.foncierback.dto.response.ProgrammeFoncierResponse;
 import com.example.foncierback.entity.ProgrammeFoncier;
 import com.example.foncierback.entity.SocietePromotrice;
+import com.example.foncierback.entity.enums.StatutAgrement;
 import com.example.foncierback.entity.enums.StatutProgramme;
 import com.example.foncierback.entity.enums.StatutParcelle;
 import com.example.foncierback.repository.LotProgrammeRepository;
 import com.example.foncierback.repository.ProgrammeFoncierRepository;
 import com.example.foncierback.repository.SocietePromotriceRepository;
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.service.ProgrammeFoncierService;
 import com.example.foncierback.service.CouvertureResolver;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class ProgrammeFoncierServiceImpl implements ProgrammeFoncierService {
     private final SocietePromotriceRepository societePromotriceRepository;
     private final LotProgrammeRepository lotProgrammeRepository;
     private final CouvertureResolver couvertureResolver;
+    private final VisibiliteCatalogue visibilite;
 
     @Override
     public ProgrammeFoncierResponse create(ProgrammeFoncierRequest request) {
@@ -63,6 +66,8 @@ public class ProgrammeFoncierServiceImpl implements ProgrammeFoncierService {
                 .electriciteEdm(Boolean.TRUE.equals(request.getElectriciteEdm()))
                 .voirieBitumee(Boolean.TRUE.equals(request.getVoirieBitumee()))
                 .societePromotrice(societe)
+                // Créé en brouillon : la société décide ensuite quand le publier.
+                .publie(false)
                 .build();
 
         ProgrammeFoncier saved = programmeFoncierRepository.save(programme);
@@ -72,16 +77,13 @@ public class ProgrammeFoncierServiceImpl implements ProgrammeFoncierService {
     @Override
     @Transactional(readOnly = true)
     public ProgrammeFoncierResponse getById(Long id) {
-        return mapToResponse(findEntityById(id));
+        return mapToResponse(visibilite.exigerVisible(findEntityById(id), id));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProgrammeFoncierResponse> getAll() {
-        return programmeFoncierRepository.findAll()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return visibles(programmeFoncierRepository.findAll());
     }
 
     @Override
@@ -124,6 +126,31 @@ public class ProgrammeFoncierServiceImpl implements ProgrammeFoncierService {
     }
 
     @Override
+    public ProgrammeFoncierResponse changerPublication(Long id, boolean publier) {
+        ProgrammeFoncier programme = findEntityById(id);
+        if (programme.estPublie() == publier) return mapToResponse(programme);
+
+        if (publier) {
+            SocietePromotrice societe = programme.getSocietePromotrice();
+            if (societe == null || societe.getStatutAgrement() != StatutAgrement.VERIFIER) {
+                throw new BadRequestException("Votre agrément doit être validé avant de publier un programme.");
+            }
+            programme.setDatePublication(LocalDateTime.now());
+        } else {
+            // Des acquéreurs suivent déjà ces lots : ils doivent pouvoir continuer à les consulter.
+            long engages = lotProgrammeRepository.countByProgrammeFoncierIdAndStatut(id, StatutParcelle.RESERVER)
+                    + lotProgrammeRepository.countByProgrammeFoncierIdAndStatut(id, StatutParcelle.VENDUE);
+            if (engages > 0) {
+                throw new BadRequestException("Ce programme a " + engages
+                        + " lot(s) réservé(s) ou vendu(s) : il ne peut plus être retiré de la publication.");
+            }
+            programme.setDatePublication(null);
+        }
+        programme.setPublie(publier);
+        return mapToResponse(programmeFoncierRepository.save(programme));
+    }
+
+    @Override
     public void delete(Long id) {
         ProgrammeFoncier existing = findEntityById(id);
         programmeFoncierRepository.delete(existing);
@@ -132,19 +159,13 @@ public class ProgrammeFoncierServiceImpl implements ProgrammeFoncierService {
     @Override
     @Transactional(readOnly = true)
     public List<ProgrammeFoncierResponse> search(String keyword) {
-        return programmeFoncierRepository.findByNomContainingIgnoreCaseOrLieuContainingIgnoreCase(keyword, keyword)
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return visibles(programmeFoncierRepository.findByNomContainingIgnoreCaseOrLieuContainingIgnoreCase(keyword, keyword));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProgrammeFoncierResponse> filterByStatut(StatutProgramme statut) {
-        return programmeFoncierRepository.findByStatut(statut)
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return visibles(programmeFoncierRepository.findByStatut(statut));
     }
 
     @Override
@@ -153,10 +174,7 @@ public class ProgrammeFoncierServiceImpl implements ProgrammeFoncierService {
         if (!societePromotriceRepository.existsById(societeId)) {
             throw new ResourceNotFoundException("Société promotrice introuvable avec l'identifiant : " + societeId);
         }
-        return programmeFoncierRepository.findBySocietePromotriceId(societeId)
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return visibles(programmeFoncierRepository.findBySocietePromotriceId(societeId));
     }
 
     @Override
@@ -164,6 +182,14 @@ public class ProgrammeFoncierServiceImpl implements ProgrammeFoncierService {
     public ProgrammeFoncier findEntityById(Long id) {
         return programmeFoncierRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Programme foncier introuvable avec l'identifiant : " + id));
+    }
+
+    /** Programmes publiés des sociétés agréées ; la société gestionnaire voit aussi ses brouillons (voir {@link VisibiliteCatalogue}). */
+    private List<ProgrammeFoncierResponse> visibles(List<ProgrammeFoncier> programmes) {
+        return visibilite.garder(programmes, visibilite::estVisible)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
     }
 
     private ProgrammeFoncierResponse mapToResponse(ProgrammeFoncier entity) {
@@ -183,6 +209,8 @@ public class ProgrammeFoncierServiceImpl implements ProgrammeFoncierService {
                 .superficieTotale(entity.getSuperficieTotale())
                 .statut(entity.getStatut())
                 .dateCreation(entity.getDateCreation())
+                .publie(entity.estPublie())
+                .datePublication(entity.getDatePublication())
                 .avancement(entity.getAvancement())
                 .eauSomapep(entity.getEauSomapep())
                 .electriciteEdm(entity.getElectriciteEdm())

@@ -25,6 +25,7 @@ public class AcquereurController {
     private final AcquereurService acquereurService;
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Créer un nouvel acquéreur")
     public ResponseEntity<ApiResponse<AcquereurResponse>> create(@Valid @RequestBody AcquereurRequest request) {
         AcquereurResponse response = acquereurService.create(request);
@@ -32,6 +33,7 @@ public class AcquereurController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or @securityUtils.isOwnerOrAdmin(#id)")
     @Operation(summary = "Récupérer un acquéreur par son ID")
     public ResponseEntity<ApiResponse<AcquereurResponse>> getById(@PathVariable Long id) {
         AcquereurResponse response = acquereurService.getById(id);
@@ -39,6 +41,7 @@ public class AcquereurController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Lister tous les acquéreurs")
     public ResponseEntity<ApiResponse<List<AcquereurResponse>>> getAll() {
         List<AcquereurResponse> list = acquereurService.getAll();

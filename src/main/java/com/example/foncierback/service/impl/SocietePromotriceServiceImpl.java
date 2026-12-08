@@ -1,5 +1,6 @@
 package com.example.foncierback.service.impl;
 
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.common.exception.BadRequestException;
 import com.example.foncierback.config.security.SecurityUtils;
 import com.example.foncierback.common.exception.ResourceNotFoundException;
@@ -32,7 +33,7 @@ public class SocietePromotriceServiceImpl implements SocietePromotriceService {
     private final SocietePromotriceRepository societePromotriceRepository;
     private final StockageImage stockageImage;
     private final ReglesReservationResolver reglesResolver;
-
+    private final VisibiliteCatalogue visibilite;
     @Override
     public SocietePromotriceResponse create(SocietePromotriceRequest request) {
         if (societePromotriceRepository.existsByNom(request.getNom())) {
@@ -72,13 +73,13 @@ public class SocietePromotriceServiceImpl implements SocietePromotriceService {
     @Override
     @Transactional(readOnly = true)
     public SocietePromotriceResponse getById(Long id) {
-        return mapToResponse(findEntityById(id));
+        return mapToResponse(visibilite.exigerVisible(findEntityById(id), id));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<SocietePromotriceResponse> getAll() {
-        return societePromotriceRepository.findAll()
+        return visibilite.filtrer(societePromotriceRepository.findAll(), societe -> societe)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -87,7 +88,7 @@ public class SocietePromotriceServiceImpl implements SocietePromotriceService {
     @Override
     @Transactional(readOnly = true)
     public List<SocietePromotriceResponse> getByStatutAgrement(StatutAgrement statutAgrement) {
-        return societePromotriceRepository.findByStatutAgrement(statutAgrement)
+        return visibilite.filtrer(societePromotriceRepository.findByStatutAgrement(statutAgrement), societe -> societe)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();

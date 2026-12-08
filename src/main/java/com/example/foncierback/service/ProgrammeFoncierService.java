@@ -17,6 +17,9 @@ public interface ProgrammeFoncierService {
 
     ProgrammeFoncierResponse update(Long id, ProgrammeFoncierRequest request);
 
+    /** Publie le programme (visible des acquéreurs) ou le remet en brouillon. */
+    ProgrammeFoncierResponse changerPublication(Long id, boolean publier);
+
     void delete(Long id);
 
     List<ProgrammeFoncierResponse> search(String keyword);

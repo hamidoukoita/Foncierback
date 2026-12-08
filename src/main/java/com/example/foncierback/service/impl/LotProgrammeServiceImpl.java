@@ -12,6 +12,7 @@ import com.example.foncierback.repository.BienFoncierRepository;
 import com.example.foncierback.repository.CommoditerRepository;
 import com.example.foncierback.repository.LotProgrammeRepository;
 import com.example.foncierback.repository.ProgrammeFoncierRepository;
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.service.LotProgrammeService;
 import com.example.foncierback.service.CouvertureResolver;
 import com.example.foncierback.service.ReglesReservationResolver;
@@ -33,6 +34,7 @@ public class LotProgrammeServiceImpl implements LotProgrammeService {
     private final CommoditerRepository commoditerRepository;
     private final CouvertureResolver couvertureResolver;
     private final ReglesReservationResolver reglesResolver;
+    private final VisibiliteCatalogue visibilite;
 
     @Override
     public LotProgrammeResponse create(LotProgrammeRequest request) {
@@ -81,13 +83,13 @@ public class LotProgrammeServiceImpl implements LotProgrammeService {
     @Override
     @Transactional(readOnly = true)
     public LotProgrammeResponse getById(Long id) {
-        return mapToResponse(findEntityById(id));
+        return mapToResponse(visibilite.exigerVisible(findEntityById(id), id));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<LotProgrammeResponse> getAll() {
-        return lotProgrammeRepository.findAll()
+        return visibilite.garder(lotProgrammeRepository.findAll(), visibilite::estVisible)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -157,9 +159,9 @@ public class LotProgrammeServiceImpl implements LotProgrammeService {
     @Override
     @Transactional(readOnly = true)
     public List<LotProgrammeResponse> getByProgrammeId(Long programmeId) {
-        if (!programmeFoncierRepository.existsById(programmeId)) {
-            throw new ResourceNotFoundException("Programme foncier introuvable avec l'identifiant : " + programmeId);
-        }
+        ProgrammeFoncier programme = programmeFoncierRepository.findById(programmeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Programme foncier introuvable avec l'identifiant : " + programmeId));
+        visibilite.exigerVisible(programme, programmeId);
         return lotProgrammeRepository.findByProgrammeFoncierId(programmeId)
                 .stream()
                 .map(this::mapToResponse)

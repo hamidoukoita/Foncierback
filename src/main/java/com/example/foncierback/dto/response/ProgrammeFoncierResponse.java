@@ -28,6 +28,8 @@ public class ProgrammeFoncierResponse {
     private Double superficieTotale;
     private StatutProgramme statut;
     private LocalDateTime dateCreation;
+    private Boolean publie;
+    private LocalDateTime datePublication;
     private Integer avancement;
     private Boolean eauSomapep;
     private Boolean electriciteEdm;

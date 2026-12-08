@@ -105,6 +105,12 @@ public class BienFoncier {
         return reference;
     }
 
+    /** Un lot n'est publié qu'avec sa cité ; un bien hors cité l'est dès sa création. */
+    public boolean estPublie() {
+        ProgrammeFoncier programme = programmeParent();
+        return programme == null || programme.estPublie();
+    }
+
     /** Programme (cité) auquel appartient le bien, null hors cité. */
     public ProgrammeFoncier programmeParent() {
         return null;

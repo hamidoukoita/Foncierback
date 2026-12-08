@@ -1,5 +1,6 @@
 package com.example.foncierback.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.foncierback.common.response.ApiResponse;
 import com.example.foncierback.dto.request.ProgrammeFoncierRequest;
 import com.example.foncierback.dto.response.ProgrammeFoncierResponse;
@@ -24,6 +25,7 @@ public class ProgrammeFoncierController {
     private final ProgrammeFoncierService programmeFoncierService;
 
     @PostMapping
+    @PreAuthorize("@acces.gereSociete(#request.societeId)")
     @Operation(summary = "Créer un nouveau programme foncier")
     public ResponseEntity<ApiResponse<ProgrammeFoncierResponse>> create(@Valid @RequestBody ProgrammeFoncierRequest request) {
         ProgrammeFoncierResponse response = programmeFoncierService.create(request);
@@ -45,6 +47,7 @@ public class ProgrammeFoncierController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@acces.gereProgramme(#id) and @acces.gereSociete(#request.societeId)")
     @Operation(summary = "Modifier un programme foncier existant")
     public ResponseEntity<ApiResponse<ProgrammeFoncierResponse>> update(
             @PathVariable Long id,
@@ -54,7 +57,20 @@ public class ProgrammeFoncierController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Programme foncier mis à jour avec succès", response));
     }
 
+    @PatchMapping("/{id}/publication")
+    @PreAuthorize("@acces.gereProgramme(#id)")
+    @Operation(summary = "Publier un programme (visible des acquéreurs) ou le remettre en brouillon")
+    public ResponseEntity<ApiResponse<ProgrammeFoncierResponse>> changerPublication(
+            @PathVariable Long id,
+            @RequestParam boolean publie
+    ) {
+        ProgrammeFoncierResponse response = programmeFoncierService.changerPublication(id, publie);
+        String message = publie ? "Programme publié : il est maintenant visible des acquéreurs" : "Programme remis en brouillon";
+        return ResponseEntity.ok(new ApiResponse<>(true, message, response));
+    }
+
     @DeleteMapping("/{id}")
+    @PreAuthorize("@acces.gereProgramme(#id)")
     @Operation(summary = "Supprimer un programme foncier")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         programmeFoncierService.delete(id);

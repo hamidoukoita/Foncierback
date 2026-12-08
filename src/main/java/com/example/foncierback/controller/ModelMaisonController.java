@@ -1,5 +1,6 @@
 package com.example.foncierback.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.foncierback.common.response.ApiResponse;
 import com.example.foncierback.dto.request.ModelMaisonRequest;
 import com.example.foncierback.dto.response.ModelMaisonResponse;
@@ -25,6 +26,7 @@ public class ModelMaisonController {
     private final ModelMaisonService modelMaisonService;
 
     @PostMapping
+    @PreAuthorize("@acces.gereSociete(#request.societeId)")
     public ResponseEntity<ApiResponse<ModelMaisonResponse>> create(@Valid @RequestBody ModelMaisonRequest request) {
         return new ResponseEntity<>(new ApiResponse<>(true, "Modèle de maison créé avec succès", modelMaisonService.create(request)), HttpStatus.CREATED);
     }
@@ -55,22 +57,26 @@ public class ModelMaisonController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@acces.gereModele(#id) and (#request.societeId == null or @acces.gereSociete(#request.societeId))")
     public ResponseEntity<ApiResponse<ModelMaisonResponse>> update(@PathVariable Long id, @Valid @RequestBody ModelMaisonRequest request) {
         return ResponseEntity.ok(new ApiResponse<>(true, "Modèle mis à jour avec succès", modelMaisonService.update(id, request)));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@acces.gereModele(#id)")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         modelMaisonService.delete(id);
         return ResponseEntity.ok(new ApiResponse<>(true, "Modèle supprimé avec succès", null));
     }
 
     @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("@acces.gereModele(#id)")
     public ResponseEntity<ApiResponse<ModelMaisonResponse>> uploadImage(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
         return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(true, "Image du modèle ajoutée avec succès", modelMaisonService.uploadImage(id, file)));
     }
 
     @PostMapping(value = "/{id}/plan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("@acces.gereModele(#id)")
     public ResponseEntity<ApiResponse<ModelMaisonResponse>> uploadPlan(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
         return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(true, "Plan de maison ajouté avec succès", modelMaisonService.uploadPlan(id, file)));
     }

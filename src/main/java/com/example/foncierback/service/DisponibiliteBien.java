@@ -1,6 +1,8 @@
 package com.example.foncierback.service;
 
 import com.example.foncierback.entity.BienFoncier;
+import com.example.foncierback.entity.SocietePromotrice;
+import com.example.foncierback.entity.enums.StatutAgrement;
 import com.example.foncierback.entity.enums.StatutParcelle;
 import com.example.foncierback.entity.enums.StatutReservation;
 import com.example.foncierback.entity.RendezVous;
@@ -80,6 +82,13 @@ public class DisponibiliteBien {
     }
 
     private String motifStatut(BienFoncier bien) {
+        // Aucune publication sans agrément validé : le bien n'est ni réservable ni visitable.
+        SocietePromotrice societe = bien.societeGestionnaire();
+        if (societe == null || societe.getStatutAgrement() != StatutAgrement.VERIFIER) {
+            return "Ce bien n'est pas disponible pour le moment.";
+        }
+        // Lot d'une cité encore en brouillon : pas encore proposé aux acquéreurs.
+        if (!bien.estPublie()) return "Ce bien n'est pas disponible pour le moment.";
         StatutParcelle statut = bien.getStatut();
         if (statut == StatutParcelle.VENDUE) return "Ce bien est vendu.";
         if (statut != StatutParcelle.DISPONIBLE && statut != StatutParcelle.RESERVER) {

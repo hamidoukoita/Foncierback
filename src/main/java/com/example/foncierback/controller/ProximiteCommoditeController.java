@@ -24,7 +24,7 @@ public class ProximiteCommoditeController {
     private final ProximiteCommoditeService proximiteService;
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("(hasRole('ADMIN') or hasAuthority('RESPONSABLE_SOCIETE')) and (#request.programmeId == null or @acces.gereProgramme(#request.programmeId)) and (#request.bienId == null or @acces.gereBien(#request.bienId))")
     @Operation(summary = "Rattacher une commodité à une cité ou à une parcelle")
     public ResponseEntity<ApiResponse<ProximiteCommoditeResponse>> create(@Valid @RequestBody ProximiteCommoditeRequest request) {
         ProximiteCommoditeResponse response = proximiteService.create(request);
@@ -32,7 +32,7 @@ public class ProximiteCommoditeController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereProximite(#id) and (#request.programmeId == null or @acces.gereProgramme(#request.programmeId)) and (#request.bienId == null or @acces.gereBien(#request.bienId))")
     @Operation(summary = "Modifier la distance d'un rattachement")
     public ResponseEntity<ApiResponse<ProximiteCommoditeResponse>> update(
             @PathVariable Long id,
@@ -43,7 +43,7 @@ public class ProximiteCommoditeController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or (hasRole('AGENT') and hasAuthority('RESPONSABLE_SOCIETE'))")
+    @PreAuthorize("@acces.gereProximite(#id)")
     @Operation(summary = "Supprimer un rattachement")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         proximiteService.delete(id);

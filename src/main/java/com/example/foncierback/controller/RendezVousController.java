@@ -33,7 +33,7 @@ public class RendezVousController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'ACQUEREUR')")
+    @PreAuthorize("@acces.voitRendezVous(#id)")
     @Operation(summary = "Récupérer un rendez-vous par son ID")
     public ResponseEntity<ApiResponse<RendezVousResponse>> getById(@PathVariable Long id) {
         RendezVousResponse response = rendezVousService.getById(id);
@@ -41,7 +41,7 @@ public class RendezVousController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Lister tous les rendez-vous")
     public ResponseEntity<ApiResponse<List<RendezVousResponse>>> getAll() {
         List<RendezVousResponse> list = rendezVousService.getAll();
@@ -49,7 +49,7 @@ public class RendezVousController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.suitRendezVous(#id)")
     @Operation(summary = "Modifier un rendez-vous existant")
     public ResponseEntity<ApiResponse<RendezVousResponse>> update(
             @PathVariable Long id,
@@ -69,7 +69,7 @@ public class RendezVousController {
 
 
     @PatchMapping("/{id}/agent/{agentId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.attribueRendezVous(#id) and @acces.gereAgent(#agentId)")
     @Operation(summary = "Attribuer un agent à un rendez-vous (passe le statut à ACCEPTER)")
     public ResponseEntity<ApiResponse<RendezVousResponse>> assignerAgent(
             @PathVariable Long id,
@@ -80,7 +80,7 @@ public class RendezVousController {
     }
 
     @PatchMapping("/{id}/accepter")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.suitRendezVous(#id)")
     @Operation(summary = "Accepter un rendez-vous")
     public ResponseEntity<ApiResponse<RendezVousResponse>> accepter(@PathVariable Long id) {
         RendezVousResponse response = rendezVousService.accepter(id);
@@ -88,7 +88,7 @@ public class RendezVousController {
     }
 
     @PatchMapping("/{id}/refuser")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.suitRendezVous(#id)")
     @Operation(summary = "Refuser un rendez-vous")
     public ResponseEntity<ApiResponse<RendezVousResponse>> refuser(
             @PathVariable Long id,
@@ -99,7 +99,7 @@ public class RendezVousController {
     }
 
     @PatchMapping("/{id}/annuler")
-    @PreAuthorize("hasAnyRole('ADMIN', 'ACQUEREUR')")
+    @PreAuthorize("@acces.possedeRendezVous(#id)")
     @Operation(summary = "Annuler son rendez-vous (acquéreur), tant qu'il n'est pas passé")
     public ResponseEntity<ApiResponse<RendezVousResponse>> annuler(@PathVariable Long id) {
         RendezVousResponse response = rendezVousService.annulerParAcquereur(id);
@@ -107,7 +107,7 @@ public class RendezVousController {
     }
 
     @PatchMapping("/{id}/statut")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @PreAuthorize("@acces.suitRendezVous(#id)")
     @Operation(summary = "Changer le statut d'un rendez-vous")
     public ResponseEntity<ApiResponse<RendezVousResponse>> changerStatut(
             @PathVariable Long id,

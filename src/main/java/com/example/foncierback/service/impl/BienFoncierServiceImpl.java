@@ -10,6 +10,7 @@ import com.example.foncierback.entity.MaisonCleEnMain;
 import com.example.foncierback.entity.ParcelleIndividuelle;
 import com.example.foncierback.entity.enums.StatutParcelle;
 import com.example.foncierback.repository.BienFoncierRepository;
+import com.example.foncierback.service.VisibiliteCatalogue;
 import com.example.foncierback.service.BienFoncierService;
 import com.example.foncierback.service.CouvertureResolver;
 import com.example.foncierback.service.ReglesReservationResolver;
@@ -28,17 +29,18 @@ public class BienFoncierServiceImpl implements BienFoncierService {
     private final BienFoncierRepository bienFoncierRepository;
     private final CouvertureResolver couvertureResolver;
     private final ReglesReservationResolver reglesResolver;
+    private final VisibiliteCatalogue visibilite;
 
     @Override
     @Transactional(readOnly = true)
     public BienFoncierResponse getById(Long id) {
-        return mapToResponse(findEntityById(id));
+        return mapToResponse(visibilite.exigerVisible(findEntityById(id), id));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BienFoncierResponse> getAll() {
-        return bienFoncierRepository.findAll()
+        return visibilite.garder(bienFoncierRepository.findAll(), visibilite::estVisible)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -47,7 +49,7 @@ public class BienFoncierServiceImpl implements BienFoncierService {
     @Override
     @Transactional(readOnly = true)
     public List<BienFoncierResponse> getByStatut(StatutParcelle statut) {
-        return bienFoncierRepository.findByStatut(statut)
+        return visibilite.garder(bienFoncierRepository.findByStatut(statut), visibilite::estVisible)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
